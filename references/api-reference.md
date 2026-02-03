@@ -111,16 +111,40 @@ Content-Type: application/json
 **Response:**
 ```json
 {
-  "slideUrl": "https://2slides.com/slides/...",
-  "pdfUrl": "https://2slides.com/slides/.../download",
-  "status": "completed"
+  "success": true,
+  "data": {
+    "jobId": "608f8997-5207-480c-9ff2-d2475cba6b9d",
+    "status": "success",
+    "message": "Successfully generated N slides",
+    "downloadUrl": "https://...pdf...",
+    "jobUrl": "https://2slides.com/workspace?jobId=...",
+    "createdAt": 1770108913384,
+    "updatedAt": 1770108934015,
+    "slidePageCount": 3,
+    "successCount": 3,
+    "failedCount": 0
+  }
 }
 ```
 
+**Response Fields:**
+- `success`: Boolean indicating if request succeeded
+- `data.jobId`: Unique job identifier
+- `data.status`: Generation status ("success" or "failed")
+- `data.message`: Human-readable status message
+- `data.downloadUrl`: Direct PDF download URL (temporary, expires in 1 hour)
+- `data.jobUrl`: View slides in 2slides workspace
+- `data.slidePageCount`: Number of slides generated
+- `data.successCount`: Number of successfully generated slides
+- `data.failedCount`: Number of failed slides
+
 **Notes:**
 - This endpoint always runs synchronously
+- Processing time: ~30 seconds per page
+- Typical response time: 30-60 seconds for 1-2 pages
 - Automatically generates PDF
 - Matches the style and design of the reference image
+- **Timeout recommendation**: Set timeout to `max(120, pages * 40)` seconds
 
 ---
 

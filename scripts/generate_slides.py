@@ -67,8 +67,11 @@ def generate_slides(
 
     url = f"{API_BASE_URL}/slides/generate"
 
+    # Set timeout: 90s for sync (waits for completion), 30s for async (just creates job)
+    timeout = 90 if mode == "sync" else 30
+
     print(f"Generating slides in {mode} mode...", file=sys.stderr)
-    response = requests.post(url, headers=headers, json=payload)
+    response = requests.post(url, headers=headers, json=payload, timeout=timeout)
     response.raise_for_status()
 
     result = response.json()
@@ -131,14 +134,35 @@ def create_like_this(
 
     url = f"{API_BASE_URL}/slides/create-like-this"
 
+    # Calculate dynamic timeout: ~30s per page, minimum 120s
+    timeout = max(120, page * 40)
+
     print("Generating slides from reference image...", file=sys.stderr)
-    response = requests.post(url, headers=headers, json=payload)
+    print(f"(Timeout set to {timeout}s for {page} page(s))", file=sys.stderr)
+    response = requests.post(url, headers=headers, json=payload, timeout=timeout)
     response.raise_for_status()
 
     result = response.json()
-    print("✓ Slides generated successfully!", file=sys.stderr)
 
-    return result
+    # Handle the actual API response structure
+    if result.get("success") and "data" in result:
+        data = result["data"]
+        # Transform to expected format for consistency
+        normalized_result = {
+            "slideUrl": data.get("jobUrl"),
+            "pdfUrl": data.get("downloadUrl"),
+            "status": "completed" if data.get("status") == "success" else data.get("status"),
+            "message": data.get("message"),
+            "slidePageCount": data.get("slidePageCount"),
+            "jobId": data.get("jobId")
+        }
+        print("✓ Slides generated successfully!", file=sys.stderr)
+        print(f"  Pages: {data.get('slidePageCount')}", file=sys.stderr)
+        return normalized_result
+    else:
+        # Fallback to raw result if structure is unexpected
+        print("✓ Request completed!", file=sys.stderr)
+        return result
 
 
 def main():
@@ -162,7 +186,7 @@ Examples:
     )
 
     parser.add_argument("--content", required=True, help="Content for slides")
-    parser.add_argument("--theme-id", required=True, help="Theme ID (required for generate mode)")
+    parser.add_argument("--theme-id", help="Theme ID (required for standard generation)")
     parser.add_argument("--reference-image", help="Reference image URL (use this OR theme-id)")
     parser.add_argument("--language", default="Auto", help="Response language (default: Auto)")
     parser.add_argument("--mode", choices=["sync", "async"], default="sync",

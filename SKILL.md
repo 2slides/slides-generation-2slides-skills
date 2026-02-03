@@ -168,14 +168,22 @@ python scripts/generate_slides.py \
 
 **Step 3: Handle Results**
 
-This mode always runs synchronously and returns immediately:
+This mode always runs synchronously and returns:
 ```json
 {
-  "slideUrl": "https://2slides.com/slides/xyz789",
-  "pdfUrl": "https://2slides.com/slides/xyz789/download",
-  "status": "completed"
+  "slideUrl": "https://2slides.com/workspace?jobId=...",
+  "pdfUrl": "https://...pdf...",
+  "status": "completed",
+  "message": "Successfully generated N slides",
+  "slidePageCount": N
 }
 ```
+
+Provide both URLs to the user:
+- `slideUrl`: View slides in 2slides workspace
+- `pdfUrl`: Direct PDF download (expires in 1 hour)
+
+**Processing time:** ~30 seconds per page (30-60 seconds typical for 1-2 pages)
 
 ---
 
