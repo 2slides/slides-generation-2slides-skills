@@ -70,11 +70,25 @@ def download_slides_pages_voices(
 
     result = response.json()
 
-    # Get download URL from response
-    download_url = result.get("downloadUrl")
+    # Check API response structure
+    if not result.get("success"):
+        error_msg = result.get("error", "Unknown error")
+        raise ValueError(f"API error: {error_msg}")
 
+    # Get download URL from data field
+    data = result.get("data")
+    if not data:
+        raise ValueError("No data in API response")
+
+    download_url = data.get("downloadUrl")
     if not download_url:
         raise ValueError("No download URL in response")
+
+    # Optional: log additional info
+    file_name = data.get("fileName", "unknown.zip")
+    expires_in = data.get("expiresIn", 3600)
+    print(f"  Filename: {file_name}", file=sys.stderr)
+    print(f"  Expires in: {expires_in} seconds", file=sys.stderr)
 
     # Download the ZIP file
     if output_path is None:

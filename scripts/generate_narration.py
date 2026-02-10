@@ -99,10 +99,21 @@ def generate_narration(
 
     result = response.json()
 
+    # Check API response structure
+    if not result.get("success"):
+        error_msg = result.get("error", "Unknown error")
+        raise ValueError(f"API error: {error_msg}")
+
+    # Extract data from response
+    data = result.get("data")
+    if not data:
+        raise ValueError("No data in API response")
+
     print("✓ Narration generation started!", file=sys.stderr)
+    print(f"  Job ID: {data.get('jobId')}", file=sys.stderr)
     print("Use get_job_status.py to check progress", file=sys.stderr)
 
-    return result
+    return data
 
 
 def list_voices():

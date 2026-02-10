@@ -76,13 +76,26 @@ def generate_slides(
 
     result = response.json()
 
+    # Check API response structure
+    if not result.get("success"):
+        error_msg = result.get("error", "Unknown error")
+        raise ValueError(f"API error: {error_msg}")
+
+    # Extract data from response
+    data = result.get("data")
+    if not data:
+        raise ValueError("No data in API response")
+
     if mode == "sync":
         print("✓ Slides generated successfully!", file=sys.stderr)
+        print(f"  Pages: {data.get('slidePageCount', 'N/A')}", file=sys.stderr)
+        if data.get("downloadUrl"):
+            print(f"  Download URL: {data.get('downloadUrl')}", file=sys.stderr)
     else:
-        print(f"✓ Job created: {result.get('jobId')}", file=sys.stderr)
+        print(f"✓ Job created: {data.get('jobId')}", file=sys.stderr)
         print("Use get_job_status.py to check status", file=sys.stderr)
 
-    return result
+    return data
 
 
 def create_like_this(

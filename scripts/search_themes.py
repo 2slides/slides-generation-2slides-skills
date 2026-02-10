@@ -61,7 +61,18 @@ def search_themes(
     response.raise_for_status()
 
     result = response.json()
-    themes = result.get("themes", [])
+
+    # Check API response structure
+    if not result.get("success"):
+        error_msg = result.get("error", "Unknown error")
+        raise ValueError(f"API error: {error_msg}")
+
+    # Extract data from response
+    data = result.get("data")
+    if not data:
+        raise ValueError("No data in API response")
+
+    themes = data.get("themes", [])
 
     print(f"✓ Found {len(themes)} theme(s)", file=sys.stderr)
 

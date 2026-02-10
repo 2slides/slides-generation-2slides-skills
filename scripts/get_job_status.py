@@ -54,11 +54,28 @@ def get_job_status(
     response.raise_for_status()
 
     result = response.json()
-    status = result.get("status", "unknown")
+
+    # Check API response structure
+    if not result.get("success"):
+        error_msg = result.get("error", "Unknown error")
+        raise ValueError(f"API error: {error_msg}")
+
+    # Extract data from response
+    data = result.get("data")
+    if not data:
+        raise ValueError("No data in API response")
+
+    status = data.get("status", "unknown")
 
     print(f"✓ Job status: {status}", file=sys.stderr)
+    if data.get("message"):
+        print(f"  Message: {data.get('message')}", file=sys.stderr)
+    if data.get("slidePageCount"):
+        print(f"  Pages: {data.get('slidePageCount')}", file=sys.stderr)
+    if data.get("downloadUrl"):
+        print(f"  Download URL: {data.get('downloadUrl')}", file=sys.stderr)
 
-    return result
+    return data
 
 
 def main():
