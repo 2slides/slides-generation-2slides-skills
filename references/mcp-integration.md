@@ -9,8 +9,13 @@ The 2slides MCP server exposes the same API functionality as direct API calls, b
 **Available Tools:**
 1. `slides_generate` - Generate slides from content
 2. `slides_create_like_this` - Generate slides from reference image
-3. `themes_search` - Search available themes
-4. `jobs_get` - Check job status
+3. `slides_create_pdf_slides` - Generate custom-designed slides (NEW)
+4. `slides_generate_narration` - Add AI voice narration (NEW)
+5. `slides_download_pages_voices` - Export slides and voices as ZIP (NEW)
+6. `themes_search` - Search available themes
+7. `jobs_get` - Check job status
+
+**Note:** New tools (3-5) may require MCP server update to latest version.
 
 ## Installation & Configuration
 
@@ -163,12 +168,78 @@ Use themes_search with:
 
 **Note:** Query parameter is required. Search with keywords like "business", "professional", "creative", "education", "modern" to find appropriate themes.
 
+### slides_create_pdf_slides
+
+Generate custom-designed slides from text without a reference image.
+
+**Parameters:**
+- `userInput` (string, required): Content for slides
+- `responseLanguage` (string, optional, default: "Auto"): Language name
+- `aspectRatio` (string, optional, default: "16:9"): width:height format
+- `resolution` (string, optional, default: "2K"): "1K", "2K", or "4K"
+- `page` (number, optional, default: 1): Number of slides (0 for auto-detection, max 100)
+- `contentDetail` (string, optional, default: "concise"): "concise" or "standard"
+- `designSpec` (string, optional): Design specifications
+
+**Example:**
+```
+Use slides_create_pdf_slides with:
+- userInput: "Sales Report Q4 2025"
+- designSpec: "modern minimalist, blue color scheme"
+- resolution: "2K"
+- page: 0  # Auto-detect slide count
+```
+
+### slides_generate_narration
+
+Add AI voice narration to completed slides.
+
+**Parameters:**
+- `jobId` (string, required): Job ID from slide generation (UUID format)
+- `language` (string, optional, default: "Auto"): Language for narration
+- `voice` (string, optional, default: "Puck"): Voice name (30 options available)
+- `multiSpeaker` (boolean, optional, default: false): Enable multi-speaker mode
+
+**Available Voices:**
+Puck, Aoede, Charon, Kore, Fenrir, Phoebe, Asteria, Luna, Stella, Theia, Helios, Atlas, Clio, Melpomene, Calliope, Erato, Euterpe, Polyhymnia, Terpsichore, Thalia, Urania, Zeus, Hera, Poseidon, Athena, Apollo, Artemis, Ares, Aphrodite, Hephaestus
+
+**Example:**
+```
+Use slides_generate_narration with:
+- jobId: "abc-123-def-456"
+- voice: "Aoede"
+- multiSpeaker: true
+- language: "English"
+```
+
+**Note:** Job must be completed before adding narration. Cost: 210 credits per page.
+
+### slides_download_pages_voices
+
+Download slides as PNG images and voice files as WAV in a ZIP archive.
+
+**Parameters:**
+- `jobId` (string, required): Job ID from slide generation
+
+**Example:**
+```
+Use slides_download_pages_voices with:
+- jobId: "abc-123-def-456"
+```
+
+**Note:** Completely FREE (no credits). Download URL valid for 1 hour.
+
 ### jobs_get
 
 Check status of async job.
 
 **Parameters:**
 - `jobId` (string, required): Job ID from async generation
+
+**Response includes:**
+- Slide generation status
+- Narration status (if applicable)
+- Download URLs (when completed)
 
 **Example:**
 ```

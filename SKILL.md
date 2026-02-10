@@ -9,14 +9,28 @@ Generate professional presentations using the 2slides AI API. Supports content-b
 
 ## Setup Requirements
 
-Users must have a 2slides API key:
+Users must have a 2slides API key and credits:
 
-1. Visit https://2slides.com/api to create an API key
-2. Store the key in environment variable: `SLIDES_2SLIDES_API_KEY`
+1. **Get API Key:** Visit https://2slides.com/api to create an account and API key
+   - New users receive **500 free credits** (~50 Fast PPT pages)
+2. **Purchase Credits (Optional):** Visit https://2slides.com/pricing to buy additional credits
+   - Pay-as-you-go, no subscriptions
+   - Credits never expire
+   - Up to 20% off on larger packages
+3. **Set API Key:** Store the key in environment variable: `SLIDES_2SLIDES_API_KEY`
 
 ```bash
 export SLIDES_2SLIDES_API_KEY="your_api_key_here"
 ```
+
+**Credit Costs:**
+- Fast PPT: 10 credits/page
+- Nano Banana 1K/2K: 100 credits/page
+- Nano Banana 4K: 200 credits/page
+- Voice Narration: 210 credits/page
+- Download Export: FREE
+
+See [references/pricing.md](references/pricing.md) for detailed pricing information.
 
 ## Workflow Decision Tree
 
@@ -31,11 +45,20 @@ User Request
 ├─ "Create slides like this image"
 │  └─> Use Reference Image Generation (Section 2)
 │
+├─ "Create custom designed slides" or "Create PDF slides"
+│  └─> Use Custom PDF Generation (Section 3)
+│
 ├─ "Create slides from this document"
-│  └─> Use Document Summarization (Section 3)
+│  └─> Use Document Summarization (Section 4)
+│
+├─ "Add voice narration" or "Generate audio for slides"
+│  └─> Use Voice Narration (Section 5)
+│
+├─ "Download slides as images" or "Export slides and voices"
+│  └─> Use Download Export (Section 6)
 │
 └─ "Search for themes" or "What themes are available?"
-   └─> Use Theme Search (Section 4)
+   └─> Use Theme Search (Section 7)
 ```
 
 ---
@@ -187,7 +210,87 @@ Provide both URLs to the user:
 
 ---
 
-## 3. Document Summarization
+## 3. Custom PDF Generation
+
+Generate custom-designed slides from text without needing a reference image.
+
+### When to Use
+- User wants custom design without providing a reference image
+- User requests "create PDF slides"
+- User wants to specify design characteristics
+- Alternative to theme-based generation with more design flexibility
+
+### Workflow
+
+**Step 1: Prepare Content**
+
+Structure the content clearly:
+
+```
+Title: [Main Topic]
+
+Section 1: [Subtopic]
+- Key point 1
+- Key point 2
+
+Section 2: [Subtopic]
+- Key point 1
+- Key point 2
+```
+
+**Step 2: Generate Slides**
+
+Use the `create_pdf_slides.py` script:
+
+```bash
+# Basic generation
+python scripts/create_pdf_slides.py --content "Your content here"
+
+# With design specifications
+python scripts/create_pdf_slides.py \
+  --content "Sales Report Q4 2025" \
+  --design-spec "modern minimalist, blue color scheme"
+
+# High resolution with auto page detection
+python scripts/create_pdf_slides.py \
+  --content "Marketing Plan" \
+  --resolution "4K" \
+  --page 0 \
+  --content-detail "standard"
+```
+
+**Optional parameters:**
+```bash
+--design-spec "text"            # Design specifications (e.g., "corporate professional")
+--aspect-ratio "16:9"           # width:height format
+--resolution "2K"               # "1K", "2K" (default), or "4K"
+--page 5                        # Number of slides (0 for auto-detection, max 100)
+--content-detail "concise"      # "concise" (brief) or "standard" (detailed)
+--language "Auto"               # Language for content
+```
+
+**Step 3: Handle Results**
+
+Returns same structure as create-like-this:
+```json
+{
+  "slideUrl": "https://2slides.com/workspace?jobId=...",
+  "pdfUrl": "https://...pdf...",
+  "status": "completed",
+  "message": "Successfully generated N slides",
+  "slidePageCount": N
+}
+```
+
+**Notes:**
+- Same credit costs as create-like-this (100 credits/page for 1K/2K, 200 for 4K)
+- Processing time: ~30 seconds per page
+- Automatically generates PDF
+- Uses AI to create custom design based on content and specs
+
+---
+
+## 4. Document Summarization
 
 Generate slides from document content.
 
@@ -262,7 +365,137 @@ python scripts/generate_slides.py --content "[Structured content from step 3]" -
 
 ---
 
-## 4. Theme Search
+## 5. Voice Narration
+
+Add AI-generated voice narration to slides.
+
+### When to Use
+- User wants to add audio to slides
+- User requests "add voice narration" or "generate audio"
+- User wants presentations with spoken content
+- User needs multi-speaker narration
+
+### Prerequisites
+
+**IMPORTANT:** The slide generation job must be completed before adding narration.
+
+1. Generate slides first using any method (Section 1, 2, 3, or 4)
+2. Get the job ID from the generation result
+3. Ensure job status is "completed" before requesting narration
+
+### Workflow
+
+**Step 1: Choose Voice**
+
+30 voices available including:
+- Puck (default)
+- Aoede
+- Charon
+- Kore
+- Fenrir
+- Phoebe
+- And 24 more...
+
+List all voices:
+```bash
+python scripts/generate_narration.py --list-voices
+```
+
+**Step 2: Generate Narration**
+
+Use the `generate_narration.py` script with the job ID:
+
+```bash
+# Basic narration with default voice
+python scripts/generate_narration.py --job-id "abc-123-def-456"
+
+# With specific voice
+python scripts/generate_narration.py --job-id "abc-123-def-456" --voice "Aoede"
+
+# Multi-speaker mode
+python scripts/generate_narration.py --job-id "abc-123-def-456" --multi-speaker
+
+# In specific language
+python scripts/generate_narration.py \
+  --job-id "abc-123-def-456" \
+  --language "Spanish" \
+  --voice "Charon"
+```
+
+**Parameters:**
+- `--job-id`: Job ID from slide generation (required, must be UUID format for Nano Banana)
+- `--voice`: Voice name (default: "Puck")
+- `--multi-speaker`: Enable multi-speaker mode (default: off)
+- `--language`: Language for narration (default: "Auto")
+
+**Step 3: Check Status**
+
+Narration generation runs asynchronously:
+
+```bash
+python scripts/get_job_status.py --job-id "abc-123-def-456"
+```
+
+**Step 4: Handle Results**
+
+Once completed, the job will include narration files. Use download endpoint (Section 6) to get audio files.
+
+**Notes:**
+- **Cost:** 210 credits per page (10 for text, 200 for audio)
+- Processing time varies by slide count
+- 30 voice options available
+- Supports 19 languages plus auto-detection
+- Multi-speaker mode uses different voices for variety
+
+---
+
+## 6. Download Export
+
+Download slides as PNG images and voice narrations as WAV files.
+
+### When to Use
+- User wants to download slides as images
+- User needs voice files separately
+- User wants transcripts
+- User needs slides in image format for other tools
+
+### Workflow
+
+**Step 1: Verify Job Complete**
+
+Ensure slides (and optionally narration) are generated and job is completed.
+
+**Step 2: Download Archive**
+
+Use the `download_slides_pages_voices.py` script:
+
+```bash
+# Download with default filename (<job_id>.zip)
+python scripts/download_slides_pages_voices.py --job-id "abc-123-def-456"
+
+# Download to specific path
+python scripts/download_slides_pages_voices.py \
+  --job-id "abc-123-def-456" \
+  --output "my-presentation.zip"
+```
+
+**Step 3: Extract Contents**
+
+The ZIP archive contains:
+- **Pages:** PNG files for each slide
+- **Voices:** WAV audio files (if narration was generated)
+- **Transcripts:** Text transcripts of narration
+
+**Notes:**
+- **Cost:** Completely FREE (no credits used)
+- Download URLs valid for **1 hour only**
+- Includes all pages and voice files
+- High quality PNG export
+- WAV format for audio
+
+---
+
+## 7. Theme Search
 
 Find appropriate themes for presentations.
 
@@ -335,6 +568,45 @@ See [mcp-integration.md](references/mcp-integration.md) for complete setup instr
 - Returns job ID immediately
 - Poll for results with `get_job_status.py`
 - Best for large presentations or batch processing
+- **Recommended polling:** Check every 20-30 seconds to avoid server strain
+
+### Rate Limits
+
+Different endpoints have different rate limits:
+
+- **Fast PPT (generate):** 10 requests per minute
+- **Nano Banana (create-like-this, create-pdf-slides):** 6 requests per minute
+
+If rate limited, wait before retrying or check plan limits.
+
+### Credit Costs
+
+- **Fast PPT (generate endpoint):** 10 credits per page
+- **Nano Banana 1K/2K (create-like-this, create-pdf-slides):** 100 credits per page
+- **Nano Banana 4K:** 200 credits per page
+- **Voice Narration:** 210 credits per page (10 for text, 200 for audio)
+- **Download Export:** FREE (no credits)
+
+### Purchasing Credits
+
+2slides uses a pay-as-you-go credit system with no subscriptions required.
+
+**Credit Packages:** (Current promotion: up to 20% off)
+- 2,000 credits: $5.00
+- 4,000 credits: $9.50 (5% off)
+- 10,000 credits: $22.50 (10% off)
+- 20,000 credits: $42.50 (15% off)
+- 40,000 credits: $80.00 (20% off)
+
+**New users receive 500 free credits** for onboarding (~50 Fast PPT pages).
+
+**Credits never expire** - use them at your own pace.
+
+**Purchase credits at:** https://2slides.com/pricing
+
+### Download URL Expiration
+
+All download URLs (PDF, ZIP archives) are valid for **1 hour only**. Download files promptly after generation.
 
 ### Language Support
 
@@ -356,7 +628,7 @@ And more: Arabic, Portuguese, Indonesian, Russian, Hindi, Vietnamese, Turkish, P
 
 ### Error Handling
 
-**Common issues:**
+**Common error codes:**
 
 1. **Missing API key**
    ```
@@ -364,13 +636,26 @@ And more: Arabic, Portuguese, Indonesian, Russian, Hindi, Vietnamese, Turkish, P
    Solution: Set SLIDES_2SLIDES_API_KEY environment variable
    ```
 
-2. **Rate limiting**
+2. **RATE_LIMIT_EXCEEDED**
    ```
    Error: 429 Too Many Requests
-   Solution: Wait before retrying or check plan limits
+   Solution: Wait 20-30 seconds before retrying
+   Rate limits: Fast PPT (10/min), Nano Banana (6/min)
    ```
 
-3. **Invalid content**
+3. **INSUFFICIENT_CREDITS**
+   ```
+   Error: Not enough credits
+   Solution: Add credits at https://2slides.com/api
+   ```
+
+4. **INVALID_JOB_ID**
+   ```
+   Error: Job ID not found or invalid
+   Solution: Verify job ID format (must be UUID for Nano Banana)
+   ```
+
+5. **Invalid content**
    ```
    Error: 400 Bad Request
    Solution: Verify content format and parameters
@@ -378,16 +663,23 @@ And more: Arabic, Portuguese, Indonesian, Russian, Hindi, Vietnamese, Turkish, P
 
 ---
 
-## Complete API Reference
+## Additional Documentation
 
-For detailed API documentation, see [api-reference.md](references/api-reference.md)
-
-Includes:
+### API Reference
+See [api-reference.md](references/api-reference.md) for:
 - All endpoints and parameters
 - Request/response formats
 - Authentication details
 - Rate limits and best practices
 - Error codes and handling
+
+### Pricing Information
+See [pricing.md](references/pricing.md) for:
+- Credit packages and pricing
+- Cost examples and calculations
+- Free trial details
+- Refund policy
+- Enterprise options
 
 ---
 

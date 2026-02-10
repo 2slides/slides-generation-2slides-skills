@@ -148,7 +148,145 @@ Content-Type: application/json
 
 ---
 
-### 3. Search Themes
+### 3. Create PDF Slides
+
+Generate custom-designed slides from text with optional design specifications.
+
+**Endpoint:** `POST /slides/create-pdf-slides`
+
+**Headers:**
+```
+Authorization: Bearer YOUR_API_KEY
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "userInput": "string (required) - Content for slides",
+  "responseLanguage": "string (optional, default: 'Auto')",
+  "aspectRatio": "string (optional, default: '16:9') - width:height format",
+  "resolution": "string (optional, default: '2K') - '1K', '2K', or '4K'",
+  "page": "number (optional, default: 1) - 0 for auto-detection, max 100",
+  "contentDetail": "string (optional, default: 'concise') - 'concise' or 'standard'",
+  "designSpec": "string (optional) - Design specifications (e.g., 'modern minimalist')"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "jobId": "608f8997-5207-480c-9ff2-d2475cba6b9d",
+    "status": "success",
+    "message": "Successfully generated N slides",
+    "downloadUrl": "https://...pdf...",
+    "jobUrl": "https://2slides.com/workspace?jobId=...",
+    "slidePageCount": 3,
+    "successCount": 3,
+    "failedCount": 0
+  }
+}
+```
+
+**Notes:**
+- Similar to create-like-this but without reference image
+- Uses AI to generate custom design based on content and design specs
+- Same credit costs: 100 credits/page (1K/2K), 200 credits/page (4K)
+- Processing time: ~30 seconds per page
+- Always runs synchronously
+
+---
+
+### 4. Generate Narration
+
+Add AI voice narration to slides in single or multi-speaker mode.
+
+**Endpoint:** `POST /slides/generate-narration`
+
+**Headers:**
+```
+Authorization: Bearer YOUR_API_KEY
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "jobId": "string (required) - Job ID from slide generation (UUID format)",
+  "language": "string (optional, default: 'Auto') - Language for narration",
+  "voice": "string (optional, default: 'Puck') - Voice name from available voices",
+  "multiSpeaker": "boolean (optional, default: false) - Enable multi-speaker mode"
+}
+```
+
+**Available Voices (30 total):**
+Puck, Aoede, Charon, Kore, Fenrir, Phoebe, Asteria, Luna, Stella, Theia, Helios, Atlas, Clio, Melpomene, Calliope, Erato, Euterpe, Polyhymnia, Terpsichore, Thalia, Urania, Zeus, Hera, Poseidon, Athena, Apollo, Artemis, Ares, Aphrodite, Hephaestus
+
+**Response:**
+```json
+{
+  "success": true,
+  "jobId": "abc123...",
+  "status": "pending",
+  "message": "Narration generation started"
+}
+```
+
+**Notes:**
+- Job must be completed before adding narration
+- Job ID must be UUID format for Nano Banana jobs
+- Cost: 210 credits per page (10 for text, 200 for audio)
+- Runs asynchronously - poll with /jobs/{jobId}
+- Multi-speaker mode uses different voices for variety
+- 19 languages supported plus auto-detection
+
+---
+
+### 5. Download Slides Pages and Voices
+
+Export slides as PNG files and voice narrations as WAV files in a ZIP archive.
+
+**Endpoint:** `POST /slides/download-slides-pages-voices`
+
+**Headers:**
+```
+Authorization: Bearer YOUR_API_KEY
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "jobId": "string (required) - Job ID from slide generation"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "downloadUrl": "https://...zip...",
+  "message": "Download ready"
+}
+```
+
+**Archive Contents:**
+- Pages: PNG files for each slide
+- Voices: WAV audio files (if narration generated)
+- Transcripts: Text files with narration transcripts
+
+**Notes:**
+- **Cost: Completely FREE** (no credits used)
+- Download URL valid for **1 hour only**
+- High quality PNG export
+- WAV format for audio
+- Includes all slides and voice files
+
+---
+
+### 6. Search Themes
 
 Search for available presentation themes.
 
@@ -182,7 +320,7 @@ limit: number (optional, default: 20, max: 100)
 
 ---
 
-### 4. Get Job Status
+### 7. Get Job Status
 
 Retrieve the status and results of an async generation job.
 
@@ -205,6 +343,7 @@ jobId: string (required) - Job ID from async generation
   "status": "completed|pending|failed",
   "slideUrl": "https://2slides.com/slides/...",
   "pdfUrl": "https://2slides.com/slides/.../download",
+  "narrationStatus": "completed|pending|not_started",
   "error": "error message if failed"
 }
 ```
@@ -213,6 +352,14 @@ jobId: string (required) - Job ID from async generation
 - `pending`: Job is still processing
 - `completed`: Slides are ready
 - `failed`: Generation failed (see error field)
+
+**Narration Status Values:**
+- `not_started`: No narration requested
+- `pending`: Narration is being generated
+- `completed`: Narration is ready
+
+**Polling Recommendation:**
+Poll every 20-30 seconds to avoid server strain
 
 ---
 
@@ -235,19 +382,64 @@ All endpoints return standard HTTP status codes:
 }
 ```
 
+**Common Error Codes:**
+- `INSUFFICIENT_CREDITS`: Account has insufficient credits
+- `INVALID_JOB_ID`: Job ID not found or invalid format
+- `RATE_LIMIT_EXCEEDED`: Too many requests (see rate limits below)
+- `JOB_NOT_COMPLETED`: Job must complete before adding narration
+- `INVALID_UUID`: Job ID must be UUID format (for Nano Banana jobs)
+
 ---
 
 ## Credit Costs
 
-- **Fast PPT (generate endpoint)**: 10 credits per slide page
-- **Nano Banana Pro 1K/2K**: 100 credits per page
-- **Nano Banana Pro 4K**: 200 credits per page
+- **Fast PPT (generate endpoint)**: 10 credits per page
+- **Nano Banana 1K/2K (create-like-this, create-pdf-slides)**: 100 credits per page
+- **Nano Banana 4K**: 200 credits per page
+- **Voice Narration**: 210 credits per page (10 for text, 200 for audio)
+- **Download Export**: FREE (no credits)
+
+## Purchasing Credits
+
+2slides operates on a **pay-as-you-go credit system** with no subscriptions.
+
+**Credit Packages** (Current promotion: up to 20% off):
+
+| Credits | Price | Cost per 1,000 | Savings |
+|---------|-------|---------------|---------|
+| 2,000 | $5.00 | $2.50 | — |
+| 4,000 | $9.50 | $2.38 | 5% |
+| 10,000 | $22.50 | $2.25 | 10% |
+| 20,000 | $42.50 | $2.13 | 15% |
+| 40,000 | $80.00 | $2.00 | 20% |
+
+**Key Benefits:**
+- New users get **500 free credits** (~50 Fast PPT pages)
+- **Credits never expire**
+- No monthly subscriptions
+- 3-day refund window
+- Purchase at: https://2slides.com/pricing
+
+**Example Costs:**
+- 10-slide Fast PPT presentation: 100 credits ($0.25 with largest package)
+- 10-slide Nano Banana 2K presentation: 1,000 credits ($2.00 with largest package)
+- 10-slide presentation with narration: 2,100 credits ($4.20 with largest package)
 
 ## Rate Limits
 
-Check your plan's rate limits and credit balance at https://2slides.com/api
+Different endpoints have different rate limits:
 
-If rate limited, wait before retrying or upgrade your plan.
+- **Fast PPT (generate)**: 10 requests per minute
+- **Nano Banana (create-like-this, create-pdf-slides)**: 6 requests per minute
+
+**Best Practices:**
+- Poll async jobs every 20-30 seconds to avoid server strain
+- If rate limited (429 error), wait before retrying
+- Check your plan's rate limits at https://2slides.com/api
+
+## Download URL Expiration
+
+All download URLs (PDF, ZIP archives) remain valid for **1 hour only**. Download files promptly after generation.
 
 ---
 
