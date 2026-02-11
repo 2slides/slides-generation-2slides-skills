@@ -101,13 +101,24 @@ def generate_narration(
 
     # Check API response structure
     if not result.get("success"):
+        # Common error example:
+        # {"error":"Job is not completed","code":"JOB_NOT_COMPLETED",...}
         error_msg = result.get("error", "Unknown error")
-        raise ValueError(f"API error: {error_msg}")
+        code = result.get("code")
+        details = result.get("details")
+        extra = f" (code={code})" if code else ""
+        raise ValueError(f"API error: {error_msg}{extra}{f' details={details}' if details else ''}")
 
-    # Extract data from response
+    # API may return either:
+    # - { success:true, data:{...} }
+    # - { success:true, jobId:"...", message:"..." }  (no data field)
     data = result.get("data")
     if not data:
-        raise ValueError("No data in API response")
+        data = {
+            "jobId": result.get("jobId") or job_id,
+            "status": result.get("status") or "pending",
+            "message": result.get("message") or "Narration generation started"
+        }
 
     print("✓ Narration generation started!", file=sys.stderr)
     print(f"  Job ID: {data.get('jobId')}", file=sys.stderr)
