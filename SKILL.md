@@ -177,12 +177,17 @@ python scripts/generate_slides.py \
   --language "Auto"
 ```
 
-**Optional parameters:**
+**Optional parameters (all values from [2slides API](https://2slides.com/api.md)):**
 ```bash
---aspect-ratio "16:9"           # width:height format (e.g., "16:9", "4:3")
---resolution "2K"               # "1K", "2K" (default), or "4K"
---page 5                        # Number of slides (0 for auto-detection, max 100)
---content-detail "concise"      # "concise" (brief) or "standard" (detailed)
+--language LANG                 # Auto, English, Spanish, Arabic, Portuguese, Indonesian,
+                                 # Japanese, Russian, Hindi, French, German, Greek, Vietnamese,
+                                 # Turkish, Polish, Italian, Korean, Simplified Chinese,
+                                 # Traditional Chinese, Thai (default: Auto)
+--mode sync|async                # default: sync for theme, async for reference-image
+--aspect-ratio RATIO             # 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 (default: 16:9)
+--resolution 1K|2K|4K            # default: 2K
+--page N                         # 0=auto, 1-100 (default: 1)
+--content-detail concise|standard # default: standard
 ```
 
 **Note:** This uses Nano Banana Pro mode with credit costs:
@@ -246,27 +251,28 @@ Use the `create_pdf_slides.py` script:
 # Basic generation
 python scripts/create_pdf_slides.py --content "Your content here"
 
-# With design specifications
+# With design style (API: designStyle)
 python scripts/create_pdf_slides.py \
   --content "Sales Report Q4 2025" \
-  --design-spec "modern minimalist, blue color scheme"
+  --design-style "modern minimalist, blue color scheme"
 
 # High resolution with auto page detection
 python scripts/create_pdf_slides.py \
   --content "Marketing Plan" \
-  --resolution "4K" \
+  --resolution 4K \
   --page 0 \
-  --content-detail "standard"
+  --content-detail standard
 ```
 
 **Optional parameters:**
 ```bash
---design-spec "text"            # Design specifications (e.g., "corporate professional")
---aspect-ratio "16:9"           # width:height format
---resolution "2K"               # "1K", "2K" (default), or "4K"
---page 5                        # Number of slides (0 for auto-detection, max 100)
---content-detail "concise"      # "concise" (brief) or "standard" (detailed)
---language "Auto"               # Language for content
+--design-style "text"           # Design instructions (API: designStyle)
+--language LANG                 # Same as generate_slides (default: Auto)
+--aspect-ratio RATIO           # 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 (default: 16:9)
+--resolution 1K|2K|4K          # default: 2K
+--page N                        # 0=auto, 1-100 (default: 1)
+--content-detail concise|standard # default: standard
+--mode sync|async               # default: async
 ```
 
 **Step 3: Handle Results**
@@ -409,24 +415,28 @@ Use the `generate_narration.py` script with the job ID:
 # Basic narration with default voice
 python scripts/generate_narration.py --job-id "abc-123-def-456"
 
-# With specific voice
-python scripts/generate_narration.py --job-id "abc-123-def-456" --voice "Aoede"
+# Single speaker, specific voice
+python scripts/generate_narration.py --job-id "abc-123-def-456" --voice Aoede
 
-# Multi-speaker mode
-python scripts/generate_narration.py --job-id "abc-123-def-456" --multi-speaker
+# No speaker intro
+python scripts/generate_narration.py --job-id "abc-123-def-456" --no-intro
 
-# In specific language
-python scripts/generate_narration.py \
-  --job-id "abc-123-def-456" \
-  --language "Spanish" \
-  --voice "Charon"
+# Multi-speaker (names required)
+python scripts/generate_narration.py --job-id "abc-123-def-456" --multi-speaker \
+  --speaker1-name "Alice" --speaker2-name "Bob" \
+  --speaker1-voice Aoede --speaker2-voice Puck
 ```
 
-**Parameters:**
-- `--job-id`: Job ID from slide generation (required, must be UUID format for Nano Banana)
-- `--voice`: Voice name (default: "Puck")
-- `--multi-speaker`: Enable multi-speaker mode (default: off)
-- `--language`: Language for narration (default: "Auto")
+**Parameters (aligned with [2slides API](https://2slides.com/api.md)):**
+- `--job-id`: Job ID (required, UUID for Nano Banana)
+- `--mode`: `single` or `multi` (default: single)
+- `--speaker-name`: Speaker name (single mode)
+- `--voice`: Voice name (default: Puck); use `--list-voices` for all 30
+- `--content-mode`: `concise` or `standard` (default: standard)
+- `--no-intro`: Omit speaker introduction (single mode)
+- `--speaker1-name`, `--speaker2-name`: Required for multi mode
+- `--speaker1-voice`, `--speaker2-voice`: Optional for multi mode
+- `--multi-speaker`: Shortcut for `--mode multi`
 
 **Step 3: Check Status**
 
@@ -660,6 +670,28 @@ And more: Arabic, Portuguese, Indonesian, Russian, Hindi, Vietnamese, Turkish, P
    Error: 400 Bad Request
    Solution: Verify content format and parameters
    ```
+
+---
+
+## Script Parameter Reference (2slides API)
+
+All scripts accept parameters that match [2slides API](https://2slides.com/api.md). Allowed values are defined in `scripts/api_constants.py` and enforced where applicable.
+
+| Script | Key parameters | Allowed values (see script `--help` or api_constants.py) |
+|--------|----------------|----------------------------------------------------------|
+| `generate_slides.py` | `--language` | Auto, English, Spanish, Arabic, Portuguese, Indonesian, Japanese, Russian, Hindi, French, German, Greek, Vietnamese, Turkish, Polish, Italian, Korean, Simplified Chinese, Traditional Chinese, Thai |
+| | `--mode` | sync, async |
+| | `--aspect-ratio` | 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 |
+| | `--resolution` | 1K, 2K, 4K |
+| | `--content-detail` | concise, standard |
+| `create_pdf_slides.py` | Same as above + `--design-style` (free text), `--mode` (default async) | |
+| `generate_narration.py` | `--mode` | single, multi |
+| | `--voice` | 30 voices (Puck, Aoede, Charon, …); use `--list-voices` |
+| | `--content-mode` | concise, standard |
+| | Multi: `--speaker1-name`, `--speaker2-name`, `--speaker1-voice`, `--speaker2-voice` | |
+| `search_themes.py` | `--query` (required), `--limit` (1–100) | |
+| `get_job_status.py` | `--job-id` (required) | |
+| `download_slides_pages_voices.py` | `--job-id` (required), `--output` (path) | |
 
 ---
 
