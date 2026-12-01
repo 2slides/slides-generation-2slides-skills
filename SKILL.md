@@ -582,7 +582,7 @@ python scripts/slide_references.py slide rolls-royce-full-year-results-2024-ppt 
 - `--slide-type`: 33 types, e.g. cover, agenda, kpi_cards, hero_stat, trend_chart, comparison_chart, waterfall_bridge, mix_breakdown, financial_table, guidance_outlook, timeline_roadmap, process_flow, case_study (an invalid value returns the full list)
 - `--narrative-role`: opening, overview, results, drivers, strategy, outlook, evidence, governance_risk, appendix, closing
 - `--deck-type`: earnings_results, investor_day_strategy, research_report, company_overview, sustainability_esg, consulting_thought_leadership, product_pitch
-- `--chart-type`: bar, line, waterfall, donut, table, map, ...
+- `--chart-type`: bar, line, waterfall, pie_donut, table, map, ...
 - `--layout-pattern`: title_single_visual, two_column, three_column, grid_4plus, sidebar_main, ...
 - `--query`: free text matched against captions, titles, layouts and deck names
 - `--limit`: 1-20 (default 8); at most two slides per deck are returned
@@ -607,7 +607,7 @@ If the 2slides MCP server is configured in Claude Desktop, use the integrated to
 
 2. **NPM Package (stdio)**
    - Runs a local process; needs Node.js 18+
-   - Has the 7 generation tools only; the Slide References tools are on the HTTP endpoint
+   - Same 10 tools from version 0.3.0 (`2slides-mcp@latest`)
    - Claude Code: `claude mcp add 2slides -e API_KEY=YOUR_2SLIDES_API_KEY -- npx -y 2slides-mcp@latest`
    - JSON config: `"command": "npx", "args": ["-y", "2slides-mcp@latest"], "env": { "API_KEY": "YOUR_2SLIDES_API_KEY" }`
 

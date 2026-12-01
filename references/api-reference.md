@@ -381,7 +381,7 @@ Search real, reviewed slides from published decks to use as structure and layout
 - `slideType`: one of 33 slide types, e.g. cover, agenda, kpi_cards, hero_stat, trend_chart, comparison_chart, waterfall_bridge, mix_breakdown, financial_table, reconciliation_table, guidance_outlook, timeline_roadmap, process_flow, case_study (an invalid value returns the full list)
 - `narrativeRole`: opening, overview, results, drivers, strategy, outlook, evidence, governance_risk, appendix, closing
 - `deckType`: earnings_results, investor_day_strategy, research_report, company_overview, sustainability_esg, consulting_thought_leadership, product_pitch
-- `chartType`: chart form the slide must contain (bar, line, waterfall, donut, table, map, ...)
+- `chartType`: chart form the slide must contain (bar, line, waterfall, pie_donut, table, map, ...)
 - `layoutPattern`: title_single_visual, two_column, three_column, grid_4plus, sidebar_main, ...
 - `query`: free text ranked against captions, titles, layout descriptions and deck names
 - `limit`: default 8, max 20

@@ -162,7 +162,7 @@ Requires an active 2Slides Pro subscription: https://2slides.com/pricing
                                                "(an invalid value returns the full list)")
     p_search.add_argument("--narrative-role", choices=SLIDE_REFERENCE_NARRATIVE_ROLES)
     p_search.add_argument("--deck-type", choices=SLIDE_REFERENCE_DECK_TYPES)
-    p_search.add_argument("--chart-type", help="Chart form the slide must contain, e.g. bar, line, waterfall, donut, table, map")
+    p_search.add_argument("--chart-type", help="Chart form the slide must contain, e.g. bar, line, waterfall, pie_donut, table, map")
     p_search.add_argument("--layout-pattern", help="e.g. title_single_visual, two_column, three_column, grid_4plus, sidebar_main")
     p_search.add_argument("--query", help="Free text, e.g. \"revenue bridge\"")
     p_search.add_argument("--limit", type=int, default=8, help=f"Max results (1-{SLIDE_REFERENCE_MAX_LIMIT}, default 8)")

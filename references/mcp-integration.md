@@ -22,7 +22,7 @@ The 2slides MCP server exposes the same API functionality as direct API calls, b
 | 10 | `slide_reference_get` | One reference slide: labels, layout spec, image | Pro subscription, 0 credits |
 
 **Notes:**
-- Tools 8-10 (Slide References) are on the HTTP endpoint (Mode 1). The npm package (Mode 2) has tools 1-7.
+- Both modes have all 10 tools (npm package from version 0.3.0).
 - Tools 8-10 need an active 2Slides Pro subscription. Without one they return an error that says so, with the link https://2slides.com/pricing; pass it on to the user.
 
 ## Installation & Configuration
@@ -68,7 +68,7 @@ Claude Desktop, Cursor and other clients (JSON config; Claude Desktop on macOS: 
 
 ### Mode 2: NPM Package (stdio)
 
-Uses the local npm package `2slides-mcp`. It has the 7 generation tools; for Slide References use Mode 1.
+Uses the local npm package `2slides-mcp` (all 10 tools from version 0.3.0).
 
 **Step 1:** Get your API key from https://2slides.com/api
 
