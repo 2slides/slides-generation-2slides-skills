@@ -4,19 +4,33 @@ Complete pricing details and credit system information.
 
 ## Credit System Overview
 
-2slides operates on a **pay-as-you-go credit system** with no monthly subscriptions or recurring charges.
+2slides runs on credits. Get them with a **Pro subscription** (10,000 credits every month) or with **one-time credit packages** that never expire. Slide References is included with Pro only.
 
 ### Key Benefits
 
-- ✅ **Credits never expire** - Use them at your own pace
-- ✅ **No subscriptions** - Pay only for what you use
+- ✅ **Purchased credits never expire** - Use them at your own pace
+- ✅ **Subscription optional** - Pro for regular use, packages for pay-as-you-go
 - ✅ **Volume discounts** - Save up to 20% on larger packages
 - ✅ **3-day refund window** - Risk-free purchase
 - ✅ **500 free credits** - Free trial for new users
 
+## Pro Subscription
+
+| Plan | Price | Credits | Slide References |
+|------|-------|---------|------------------|
+| Pro Monthly | $12.50/month | 10,000 every month | Included, 0 credits |
+| Pro Yearly | $132/year ($11.00/month) | 10,000 every month | Included, 0 credits |
+
+- ~1,000 Fast PPT pages or up to ~100 Nano Banana pages per month
+- Subscription credits are used before purchased credits
+- Subscription credits refresh each billing period and do not roll over; top up with credit packages if needed
+- **Slide References** (MCP tools `slide_references_search`, `deck_structure_get`, `slide_reference_get` and REST `/api/v1/slide-references/*`) works only with an active Pro subscription and never charges credits. Without one, calls return `403 SUBSCRIPTION_REQUIRED`.
+
+**Subscribe at:** https://2slides.com/pricing
+
 ## Credit Packages
 
-**Current Promotion:** Up to 20% off credits for a limited time.
+One-time purchase. **Current Promotion:** Up to 20% off credits for a limited time.
 
 | Credits | Original Price | Current Price | Discount | Cost per 1,000 |
 |---------|----------------|---------------|----------|----------------|
@@ -37,6 +51,8 @@ Complete pricing details and credit system information.
 | Nano Banana 4K | 200 | 2,000 credits |
 | Voice Narration | +210 | +2,100 credits |
 | Download Export | FREE | 0 credits |
+| Theme Search, Job Status | FREE | 0 credits |
+| Slide References | Pro subscription only | 0 credits |
 
 ### Detailed Cost Breakdown
 
@@ -144,7 +160,7 @@ Currently in development. For high-volume or team needs, contact 2slides support
 
 ## Credit Expiration
 
-**Credits NEVER expire.** Purchase credits and use them at your own pace without time pressure.
+**Purchased credits NEVER expire.** Pro subscription credits are valid for the current billing period. Purchase credits and use them at your own pace without time pressure.
 
 ## Best Practices for Credit Management
 
@@ -156,16 +172,19 @@ Currently in development. For high-volume or team needs, contact 2slides support
 
 ## Rate Limits
 
-Credit purchases do not affect API rate limits:
-- Fast PPT: 10 requests per minute
-- Nano Banana: 6 requests per minute
-
-Rate limits are based on API tier, not credit balance.
+Per API key, per minute (credit balance does not change them):
+- Slide generation (Fast PPT, Nano Banana, narration, download export): 6
+- Theme search: 6
+- Job status: 10
+- Slide References (search, deck, slide; shared): 60
 
 ## Common Questions
 
 **Q: Do credits expire?**
-A: No, credits never expire.
+A: Purchased credits never expire. Pro subscription credits refresh each billing period and do not roll over.
+
+**Q: Which features need a Pro subscription?**
+A: Slide References (the MCP tools and REST API for real reference slides). It is included with Pro at 0 credits; everything else works with any credits.
 
 **Q: Can I get a refund?**
 A: Yes, within 3 days of purchase if credits haven't been substantially used.
@@ -192,4 +211,4 @@ A: Check your dashboard at https://2slides.com/api
 
 ---
 
-*Pricing information last updated: 2026-02-10*
+*Pricing information last updated: 2026-12-01*

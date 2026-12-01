@@ -73,7 +73,7 @@ def create_pdf_slides(
     }
 
     if design_spec:
-        payload["designSpec"] = design_spec
+        payload["designStyle"] = design_spec  # API field is designStyle
 
     url = f"{API_BASE_URL}/slides/create-pdf-slides"
 
@@ -118,7 +118,7 @@ Examples:
   %(prog)s --content "Sales Report Q4 2025"
 
   # Generate with specific design
-  %(prog)s --content "Marketing Plan" --design-spec "modern minimalist, blue color scheme"
+  %(prog)s --content "Marketing Plan" --design-style "modern minimalist, blue color scheme"
 
   # Generate in 4K resolution
   %(prog)s --content "Product Launch" --resolution 4K --page 5
@@ -126,7 +126,8 @@ Examples:
     )
 
     parser.add_argument("--content", required=True, help="Content for slides")
-    parser.add_argument("--design-spec", help="Optional design specifications")
+    parser.add_argument("--design-style", "--design-spec", dest="design_spec",
+                       help="Optional design style instructions (API: designStyle)")
     parser.add_argument("--language", default="Auto", help="Response language (default: Auto)")
     parser.add_argument("--aspect-ratio", default="16:9", help="Aspect ratio in width:height format (default: 16:9)")
     parser.add_argument("--resolution", choices=["1K", "2K", "4K"], default="2K",

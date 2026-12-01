@@ -1,6 +1,6 @@
 # 2slides Skills for Claude Code
 
-AI-powered presentation generation using the [2slides API](https://2slides.com). This Claude Code skill enables you to create professional presentations from text content, match reference image styles, or summarize documents into slides.
+AI-powered presentation generation using the [2slides API](https://2slides.com). This Claude Code skill enables you to create professional presentations from text content, match reference image styles, summarize documents into slides, add voice narration, and look up how real published decks structure each slide (Slide References) so your decks don't look like generic AI slides.
 
 ## Important Links
 
@@ -25,9 +25,10 @@ This skill provides integrated access to 2slides presentation generation capabil
 - **Export & Download**: Download slides as PNG images and voice files as WAV (FREE) (NEW)
 - **Document Summarization**: Convert documents (PDF, DOCX, TXT) into presentation format
 - **Theme Search**: Browse and select from professional themes
+- **Slide References** (Pro subscription, 0 credits): search 20,000+ real, reviewed slides from 500+ published decks by slide type, narrative role, deck type, chart and layout; read a deck's section structure; open any slide's layout spec (NEW)
 - **Multi-Language Support**: Generate presentations in 19+ languages
 - **Sync & Async Modes**: Choose immediate results or batch processing
-- **MCP Integration**: Use native tools in Claude Desktop
+- **MCP Integration**: All 10 tools on the 2slides MCP server (Claude Code, Claude Desktop, Cursor, Codex, ...)
 
 ## Before You Begin
 
@@ -52,12 +53,10 @@ Visit **[2slides.com/api](https://2slides.com/api)** to:
 - Check your credit balance and usage
 - Access API endpoints reference
 
-### Step 3: Purchase Credits (Optional)
+### Step 3: Subscribe or Buy Credits (Optional)
 Visit **[2slides.com/pricing](https://2slides.com/pricing)** to:
-- Purchase additional credits (pay-as-you-go, no subscriptions)
-- View current promotions (up to 20% off)
-- Review pricing tiers
-- **Credits never expire** - buy what you need
+- Subscribe to **Pro** ($12.50/month, or $132/year): 10,000 credits every month, plus Slide References at 0 credits
+- Or buy one-time credit packages (up to 20% off, **credits never expire**)
 
 Once you have your API key, proceed with installation below.
 
@@ -192,7 +191,7 @@ python scripts/create_pdf_slides.py --content "Sales Report Q4 2025"
 # With design specifications
 python scripts/create_pdf_slides.py \
   --content "Marketing Plan" \
-  --design-spec "modern minimalist, blue color scheme"
+  --design-style "modern minimalist, blue color scheme"
 
 # High resolution with auto page detection
 python scripts/create_pdf_slides.py --content "Product Launch" --resolution "4K" --page 0
@@ -207,18 +206,36 @@ python scripts/generate_narration.py --list-voices
 # Add narration with default voice
 python scripts/generate_narration.py --job-id "abc-123-def-456"
 
-# With specific voice and multi-speaker
+# Single speaker with a spoken intro and a specific voice
 python scripts/generate_narration.py \
   --job-id "abc-123-def-456" \
-  --voice "Aoede" \
-  --multi-speaker
+  --speaker-name "Alice" \
+  --voice "Aoede"
 
-# In different language
+# Two speakers (names required)
 python scripts/generate_narration.py \
   --job-id "abc-123-def-456" \
-  --language "Spanish" \
-  --voice "Charon"
+  --multi-speaker \
+  --speaker1-name "Alice" --speaker2-name "Bob" \
+  --speaker1-voice Aoede --speaker2-voice Puck
 ```
+
+The narration language follows the slides.
+
+### Slide References (NEW, Pro subscription)
+
+```bash
+# Find real revenue bridges in earnings decks
+python scripts/slide_references.py search --slide-type waterfall_bridge --deck-type earnings_results
+
+# Plan a deck from a real one: sections and slide type per page
+python scripts/slide_references.py deck rolls-royce-full-year-results-2024-ppt
+
+# Open one slide: layout description, PPTX layout spec, and save its image
+python scripts/slide_references.py slide rolls-royce-full-year-results-2024-ppt 9 --save-image ref.webp
+```
+
+Requires an active 2Slides Pro subscription; subscribers are charged 0 credits. Without one the API returns `403 SUBSCRIPTION_REQUIRED` (the script exits with code 2). Overview: [2slides.com/slide-references](https://2slides.com/slide-references)
 
 ### Download Export (NEW)
 
@@ -394,9 +411,11 @@ Error: 429 Too Many Requests
 Solution: Wait 20-30 seconds before retrying
 ```
 
-**Rate limits by endpoint:**
-- Fast PPT (theme-based): 10 requests per minute
-- Nano Banana (image-based/custom): 6 requests per minute
+**Rate limits (per API key, per minute):**
+- Slide generation (Fast PPT, Nano Banana, narration, download export): 6
+- Theme search: 6
+- Job status: 10
+- Slide References (search, deck, slide; shared): 60
 
 **To check your usage and limits:**
 - Visit [2slides.com/api](https://2slides.com/api)
@@ -416,6 +435,13 @@ Solution: Purchase more credits at https://2slides.com/pricing
 - View your API dashboard
 - See current credit balance and usage history
 
+### Subscription Required (Slide References)
+
+```
+Error: 403, code SUBSCRIPTION_REQUIRED
+Solution: Subscribe to Pro at https://2slides.com/pricing, then retry with the same API key
+```
+
 ### Invalid Content
 
 ```
@@ -430,7 +456,16 @@ Solution: Verify content format and required parameters (theme-id or reference-i
 
 ## Pricing & Credits
 
-2slides uses a **pay-as-you-go credit system** with no monthly subscriptions.
+2slides offers a **Pro subscription** and **one-time credit packages**.
+
+### Pro Subscription
+
+| Plan | Price | Credits | Includes |
+|------|-------|---------|----------|
+| Pro Monthly | $12.50/month | 10,000 every month | Slide References (0 credits) |
+| Pro Yearly | $132/year ($11.00/month) | 10,000 every month | Slide References (0 credits) |
+
+Subscription credits are used first and refresh each billing period (no roll-over).
 
 ### Credit Packages
 
@@ -462,11 +497,13 @@ New users receive **500 free credits** for onboarding:
 | Nano Banana 4K | 200 | 2,000 credits |
 | Voice Narration | +210 | +2,100 credits |
 | Download Export | FREE | 0 credits |
+| Theme Search, Job Status | FREE | 0 credits |
+| Slide References | Pro subscription, 0 credits | 0 credits |
 
 ### Key Benefits
 
-- ✅ **Credits never expire** - use at your own pace
-- ✅ **No subscriptions** - pay only for what you use
+- ✅ **Purchased credits never expire** - use at your own pace
+- ✅ **Subscription optional** - Pro for regular use, packages for pay-as-you-go
 - ✅ **Volume discounts** - up to 20% off
 - ✅ **3-day refund window** - risk-free purchase
 - ✅ **500 free credits** for new users
@@ -478,7 +515,7 @@ With the 40,000 credit package ($80, $2.00 per 1,000):
 - **10-slide Fast PPT presentation:** 100 credits = **$0.20**
 - **10-slide Nano Banana 2K:** 1,000 credits = **$2.00**
 - **10-slide with 4K resolution:** 2,000 credits = **$4.00**
-- **10-slide with narration (2K + voice):** 2,100 credits = **$4.20**
+- **10-slide with narration (2K + voice):** 3,100 credits = **$6.20**
 
 ## Advanced Configuration
 
@@ -547,7 +584,12 @@ This skill integrates with the 2slides API service. Usage is subject to 2slides 
 
 ## Version
 
-Current version: 2.0.0
+Current version: 2.1.0
+
+**What's New in 2.1:**
+- 📐 Slide References: real, reviewed slides as structure and layout references (`scripts/slide_references.py`, MCP `slide_references_search` / `deck_structure_get` / `slide_reference_get`; Pro subscription, 0 credits)
+- 🎙️ `generate_narration.py` now sends the API's parameters (mode, speaker names, contentMode, includeIntro); `create_pdf_slides.py` sends `designStyle`
+- 📊 Pro subscription, current rate limits and the 10-tool MCP list
 
 **What's New in 2.0:**
 - ✨ Custom PDF slides generation without reference images

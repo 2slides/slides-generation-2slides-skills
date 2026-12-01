@@ -169,7 +169,7 @@ Content-Type: application/json
   "resolution": "string (optional, default: '2K') - '1K', '2K', or '4K'",
   "page": "number (optional, default: 1) - 0 for auto-detection, max 100",
   "contentDetail": "string (optional, default: 'concise') - 'concise' or 'standard'",
-  "designSpec": "string (optional) - Design specifications (e.g., 'modern minimalist')"
+  "designStyle": "string (optional) - Design style instructions (e.g., 'modern minimalist')"
 }
 ```
 
@@ -214,15 +214,21 @@ Content-Type: application/json
 **Request Body:**
 ```json
 {
-  "jobId": "string (required) - Job ID from slide generation (UUID format)",
-  "language": "string (optional, default: 'Auto') - Language for narration",
-  "voice": "string (optional, default: 'Puck') - Voice name from available voices",
-  "multiSpeaker": "boolean (optional, default: false) - Enable multi-speaker mode"
+  "jobId": "string (required) - Completed Nano Banana job ID (UUID)",
+  "mode": "'single' | 'multi' (optional, default: 'single')",
+  "speakerName": "string (optional, single mode) - Enables the spoken intro",
+  "voice": "string (optional, single mode, default: 'Puck')",
+  "speaker1Name": "string (required in multi mode)",
+  "speaker2Name": "string (required in multi mode)",
+  "speaker1Voice": "string (optional, multi mode, default: 'Puck')",
+  "speaker2Voice": "string (optional, multi mode, default: 'Aoede')",
+  "contentMode": "'concise' | 'standard' (optional, default: 'standard')",
+  "includeIntro": "boolean (optional, default: true; ignored without speakerName)"
 }
 ```
 
 **Available Voices (30 total):**
-Puck, Aoede, Charon, Kore, Fenrir, Phoebe, Asteria, Luna, Stella, Theia, Helios, Atlas, Clio, Melpomene, Calliope, Erato, Euterpe, Polyhymnia, Terpsichore, Thalia, Urania, Zeus, Hera, Poseidon, Athena, Apollo, Artemis, Ares, Aphrodite, Hephaestus
+See `NARRATION_VOICES` in `scripts/api_constants.py` or run `python scripts/generate_narration.py --list-voices` (Puck, Aoede, Charon, Kore, Fenrir, Zephyr, Leda, Orus, ...).
 
 **Response:**
 ```json
@@ -239,8 +245,8 @@ Puck, Aoede, Charon, Kore, Fenrir, Phoebe, Asteria, Luna, Stella, Theia, Helios,
 - Job ID must be UUID format for Nano Banana jobs
 - Cost: 210 credits per page (10 for text, 200 for audio)
 - Runs asynchronously - poll with /jobs/{jobId}
-- Multi-speaker mode uses different voices for variety
-- 19 languages supported plus auto-detection
+- Multi-speaker mode uses two named speakers with their own voices
+- Narration follows the language of the slides
 
 ---
 
@@ -363,6 +369,84 @@ Poll every 20-30 seconds to avoid server strain
 
 ---
 
+### 8. Search Slide References
+
+Search real, reviewed slides from published decks to use as structure and layout references (20,000+ slides from 500+ decks; at most two slides per deck). MCP twin: `slide_references_search`.
+
+**Access:** active 2Slides **Pro subscription** required; **0 credits**. Without one: `403 {"success": false, "code": "SUBSCRIPTION_REQUIRED", "upgradeUrl": "https://2slides.com/pricing"}`.
+
+**Endpoint:** `GET /slide-references/search`
+
+**Query Parameters (all optional):**
+- `slideType`: one of 33 slide types, e.g. cover, agenda, kpi_cards, hero_stat, trend_chart, comparison_chart, waterfall_bridge, mix_breakdown, financial_table, reconciliation_table, guidance_outlook, timeline_roadmap, process_flow, case_study (an invalid value returns the full list)
+- `narrativeRole`: opening, overview, results, drivers, strategy, outlook, evidence, governance_risk, appendix, closing
+- `deckType`: earnings_results, investor_day_strategy, research_report, company_overview, sustainability_esg, consulting_thought_leadership, product_pitch
+- `chartType`: chart form the slide must contain (bar, line, waterfall, donut, table, map, ...)
+- `layoutPattern`: title_single_visual, two_column, three_column, grid_4plus, sidebar_main, ...
+- `query`: free text ranked against captions, titles, layout descriptions and deck names
+- `limit`: default 8, max 20
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "results": [
+      {
+        "deck": { "slug": "rolls-royce-full-year-results-2024-ppt", "name": "...", "deckType": "earnings_results", "url": "https://2slides.com/gallery/..." },
+        "page": 9,
+        "title": "Continued strong delivery in 2025",
+        "slideType": "guidance_outlook",
+        "narrativeRole": "outlook",
+        "layoutPattern": "two_column",
+        "chartTypes": ["bar"],
+        "caption": "2025 financial guidance bar charts with operational driver table",
+        "layoutSummary": { "type_scale_pt": [28, 18, 12], "palette": ["#10069F"] },
+        "previewImageUrl": "https://2slides.com/api/preview-image/..."
+      }
+    ],
+    "total": 1
+  }
+}
+```
+
+---
+
+### 9. Get Reference Deck Structure
+
+Sections with page ranges, and every page's slide type, narrative role, layout and caption. MCP twin: `deck_structure_get`.
+
+**Endpoint:** `GET /slide-references/decks/{slug}`
+
+**Access:** Pro subscription, 0 credits. Unknown or unreviewed deck: `404`.
+
+**Response (abridged):**
+```json
+{
+  "success": true,
+  "data": {
+    "deck": { "slug": "...", "name": "...", "deckType": "earnings_results", "pageCount": 27 },
+    "sections": [{ "name": "Guidance and Mid-term Targets", "role": "outlook", "first_page": 9, "last_page": 11 }],
+    "pages": [{ "page": 9, "title": "...", "slideType": "guidance_outlook", "narrativeRole": "outlook", "layoutPattern": "two_column", "chartTypes": ["bar"], "caption": "..." }]
+  }
+}
+```
+
+---
+
+### 10. Get Reference Slide
+
+Everything known about one reference slide: title, content and layout description, key visual elements, slide type with its definition, narrative role, chart types and the layout spec measured from the deck's PPTX (element boxes normalised 0..1, font sizes in pt, colours, type scale, palette; null when the deck has no PPTX). MCP twin: `slide_reference_get`.
+
+**Endpoint:** `GET /slide-references/decks/{slug}/pages/{page}`
+
+**Query Parameters:**
+- `includeImage` (optional): `true` also returns the slide image inline as `{ "mimeType", "data" }` (base64). `previewImageUrl` is always returned.
+
+**Access:** Pro subscription, 0 credits. Use references for structure and layout only; write your own content.
+
+---
+
 ## Error Handling
 
 All endpoints return standard HTTP status codes:
@@ -370,6 +454,7 @@ All endpoints return standard HTTP status codes:
 - `200 OK`: Request succeeded
 - `400 Bad Request`: Invalid parameters
 - `401 Unauthorized`: Missing or invalid API key
+- `403 Forbidden`: Feature needs a subscription (`SUBSCRIPTION_REQUIRED`, Slide References)
 - `404 Not Found`: Resource not found
 - `429 Too Many Requests`: Rate limit exceeded
 - `500 Internal Server Error`: Server error
@@ -384,6 +469,7 @@ All endpoints return standard HTTP status codes:
 
 **Common Error Codes:**
 - `INSUFFICIENT_CREDITS`: Account has insufficient credits
+- `SUBSCRIPTION_REQUIRED`: Slide References needs an active Pro subscription (response includes `upgradeUrl`)
 - `INVALID_JOB_ID`: Job ID not found or invalid format
 - `RATE_LIMIT_EXCEEDED`: Too many requests (see rate limits below)
 - `JOB_NOT_COMPLETED`: Job must complete before adding narration
@@ -398,12 +484,14 @@ All endpoints return standard HTTP status codes:
 - **Nano Banana 4K**: 200 credits per page
 - **Voice Narration**: 210 credits per page (10 for text, 200 for audio)
 - **Download Export**: FREE (no credits)
+- **Theme Search, Job Status**: FREE
+- **Slide References**: Pro subscription only, 0 credits
 
-## Purchasing Credits
+## Pro Subscription and Credits
 
-2slides operates on a **pay-as-you-go credit system** with no subscriptions.
+**Pro subscription:** $12.50/month, or $132/year ($11.00/month). 10,000 credits every month (used first, no roll-over) and Slide References at 0 credits.
 
-**Credit Packages** (Current promotion: up to 20% off):
+**Credit Packages** (one-time) (Current promotion: up to 20% off):
 
 | Credits | Price | Cost per 1,000 | Savings |
 |---------|-------|---------------|---------|
@@ -415,22 +503,24 @@ All endpoints return standard HTTP status codes:
 
 **Key Benefits:**
 - New users get **500 free credits** (~50 Fast PPT pages)
-- **Credits never expire**
-- No monthly subscriptions
+- **Purchased credits never expire**
+- Subscription optional
 - 3-day refund window
 - Purchase at: https://2slides.com/pricing
 
 **Example Costs:**
-- 10-slide Fast PPT presentation: 100 credits ($0.25 with largest package)
+- 10-slide Fast PPT presentation: 100 credits ($0.20 with largest package)
 - 10-slide Nano Banana 2K presentation: 1,000 credits ($2.00 with largest package)
-- 10-slide presentation with narration: 2,100 credits ($4.20 with largest package)
+- 10-slide Nano Banana 2K presentation with narration: 3,100 credits ($6.20 with largest package)
 
 ## Rate Limits
 
-Different endpoints have different rate limits:
+Per API key, per minute:
 
-- **Fast PPT (generate)**: 10 requests per minute
-- **Nano Banana (create-like-this, create-pdf-slides)**: 6 requests per minute
+- **Slide generation** (generate, create-like-this, create-pdf-slides, generate-narration, download-slides-pages-voices): 6
+- **Theme search**: 6
+- **Job status**: 10
+- **Slide References** (search, deck, slide; shared): 60
 
 **Best Practices:**
 - Poll async jobs every 20-30 seconds to avoid server strain

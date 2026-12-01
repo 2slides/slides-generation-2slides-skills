@@ -85,3 +85,31 @@ NARRATION_VOICES = [
     "Sadaltager",
     "Sulafat",
 ]
+
+# generate-narration
+NARRATION_MODES = ["single", "multi"]
+NARRATION_CONTENT_MODES = ["concise", "standard"]
+
+# Slide References (GET /slide-references/*; 2Slides Pro subscription, 0 credits)
+SLIDE_REFERENCE_NARRATIVE_ROLES = [
+    "opening",
+    "overview",
+    "results",
+    "drivers",
+    "strategy",
+    "outlook",
+    "evidence",
+    "governance_risk",
+    "appendix",
+    "closing",
+]
+SLIDE_REFERENCE_DECK_TYPES = [
+    "earnings_results",
+    "investor_day_strategy",
+    "research_report",
+    "company_overview",
+    "sustainability_esg",
+    "consulting_thought_leadership",
+    "product_pitch",
+]
+SLIDE_REFERENCE_MAX_LIMIT = 20

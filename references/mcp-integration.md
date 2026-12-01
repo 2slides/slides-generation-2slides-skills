@@ -1,21 +1,29 @@
 # MCP Integration Guide
 
-2slides provides an MCP (Model Context Protocol) server for seamless integration with Claude Desktop and other MCP-compatible AI agents.
+2slides provides an MCP (Model Context Protocol) server for Claude Code, Claude Desktop, Cursor, Codex and other MCP-compatible AI agents.
 
 ## What is the MCP Server?
 
 The 2slides MCP server exposes the same API functionality as direct API calls, but through a standardized tool interface that Claude can use directly without requiring script execution.
 
-**Available Tools:**
-1. `slides_generate` - Generate slides from content
-2. `slides_create_like_this` - Generate slides from reference image
-3. `slides_create_pdf_slides` - Generate custom-designed slides (NEW)
-4. `slides_generate_narration` - Add AI voice narration (NEW)
-5. `slides_download_pages_voices` - Export slides and voices as ZIP (NEW)
-6. `themes_search` - Search available themes
-7. `jobs_get` - Check job status
+**Available Tools (10):**
 
-**Note:** New tools (3-5) may require MCP server update to latest version.
+| # | Tool | What it does | Cost |
+|---|------|--------------|------|
+| 1 | `slides_generate` | Fast PPT: .pptx from a pre-built theme | 10 credits/page |
+| 2 | `slides_create_like_this` | Nano Banana: match a reference image's style | 100 (1K/2K) / 200 (4K) credits/page |
+| 3 | `slides_create_pdf_slides` | Nano Banana: image-designed slides from text | 100 (1K/2K) / 200 (4K) credits/page |
+| 4 | `slides_generate_narration` | AI voice narration for a Nano Banana job | 210 credits/page |
+| 5 | `slides_download_slides_pages_voices` | Export pages (PNG) + audio (WAV) as a ZIP | Free |
+| 6 | `themes_search` | Search themes (returns a `themeId`) | Free |
+| 7 | `jobs_get` | Poll an async job | Free |
+| 8 | `slide_references_search` | Search real, reviewed slides from published decks | Pro subscription, 0 credits |
+| 9 | `deck_structure_get` | Section structure and per-page labels of one reference deck | Pro subscription, 0 credits |
+| 10 | `slide_reference_get` | One reference slide: labels, layout spec, image | Pro subscription, 0 credits |
+
+**Notes:**
+- Tools 8-10 (Slide References) are on the HTTP endpoint (Mode 1). The npm package (Mode 2) has tools 1-7.
+- Tools 8-10 need an active 2Slides Pro subscription. Without one they return an error that says so, with the link https://2slides.com/pricing; pass it on to the user.
 
 ## Installation & Configuration
 
@@ -27,25 +35,32 @@ Simplest setup using HTTP endpoint. No local installation required.
 
 **Step 1:** Get your API key from https://2slides.com/api
 
-**Step 2:** Configure Claude Desktop
+**Step 2:** Add the server
 
-Edit: `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
+Claude Code:
+
+```bash
+claude mcp add --transport http 2slides "https://2slides.com/api/mcp?apikey=YOUR_2SLIDES_API_KEY"
+```
+
+Claude Desktop, Cursor and other clients (JSON config; Claude Desktop on macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`):
 
 ```json
 {
   "mcpServers": {
     "2slides": {
+      "type": "http",
       "url": "https://2slides.com/api/mcp?apikey=YOUR_2SLIDES_API_KEY"
     }
   }
 }
 ```
 
-**Step 3:** Restart Claude Desktop completely
+**Step 3:** Restart the client (for Claude Desktop, quit it completely)
 
 **Advantages:**
 - ✅ No Node.js or npm required
-- ✅ Always uses latest version
+- ✅ Always uses latest version, all 10 tools
 - ✅ Faster setup
 - ✅ No local dependencies
 
@@ -53,7 +68,7 @@ Edit: `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 
 ### Mode 2: NPM Package (stdio)
 
-Uses local npm package for MCP server.
+Uses the local npm package `2slides-mcp`. It has the 7 generation tools; for Slide References use Mode 1.
 
 **Step 1:** Get your API key from https://2slides.com/api
 
@@ -66,7 +81,7 @@ Edit: `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
   "mcpServers": {
     "2slides": {
       "command": "npx",
-      "args": ["2slides-mcp"],
+      "args": ["-y", "2slides-mcp@latest"],
       "env": {
         "API_KEY": "YOUR_2SLIDES_API_KEY"
       }
@@ -78,7 +93,8 @@ Edit: `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 **Step 3:** Restart Claude Desktop completely
 
 **Requirements:**
-- Node.js and npm installed
+- Node.js 18+ and npm installed
+- Claude Code: `claude mcp add 2slides -e API_KEY=YOUR_2SLIDES_API_KEY -- npx -y 2slides-mcp@latest`
 - Internet connection for first-time package download
 
 ---
@@ -179,13 +195,14 @@ Generate custom-designed slides from text without a reference image.
 - `resolution` (string, optional, default: "2K"): "1K", "2K", or "4K"
 - `page` (number, optional, default: 1): Number of slides (0 for auto-detection, max 100)
 - `contentDetail` (string, optional, default: "concise"): "concise" or "standard"
-- `designSpec` (string, optional): Design specifications
+- `designStyle` (string, optional): Design style instructions
+- `mode` (string, optional): "sync" or "async"
 
 **Example:**
 ```
 Use slides_create_pdf_slides with:
 - userInput: "Sales Report Q4 2025"
-- designSpec: "modern minimalist, blue color scheme"
+- designStyle: "modern minimalist, blue color scheme"
 - resolution: "2K"
 - page: 0  # Auto-detect slide count
 ```
@@ -195,26 +212,29 @@ Use slides_create_pdf_slides with:
 Add AI voice narration to completed slides.
 
 **Parameters:**
-- `jobId` (string, required): Job ID from slide generation (UUID format)
-- `language` (string, optional, default: "Auto"): Language for narration
-- `voice` (string, optional, default: "Puck"): Voice name (30 options available)
-- `multiSpeaker` (boolean, optional, default: false): Enable multi-speaker mode
+- `jobId` (string, required): Completed Nano Banana job ID (UUID)
+- `mode` (string, optional, default: "single"): "single" or "multi"
+- `speakerName` (string, optional): Single mode; enables the spoken intro
+- `voice` (string, optional, default: "Puck"): Single-mode voice
+- `speaker1Name`, `speaker2Name` (string): Required in multi mode
+- `speaker1Voice`, `speaker2Voice` (string, optional): Multi-mode voices (default Puck / Aoede)
+- `contentMode` (string, optional, default: "standard"): "concise" or "standard"
+- `includeIntro` (boolean, optional, default: true)
 
-**Available Voices:**
-Puck, Aoede, Charon, Kore, Fenrir, Phoebe, Asteria, Luna, Stella, Theia, Helios, Atlas, Clio, Melpomene, Calliope, Erato, Euterpe, Polyhymnia, Terpsichore, Thalia, Urania, Zeus, Hera, Poseidon, Athena, Apollo, Artemis, Ares, Aphrodite, Hephaestus
+**Available Voices (30):** see `NARRATION_VOICES` in `scripts/api_constants.py` (Puck, Aoede, Charon, Kore, Fenrir, Zephyr, Leda, Orus, ...).
 
 **Example:**
 ```
 Use slides_generate_narration with:
 - jobId: "abc-123-def-456"
-- voice: "Aoede"
-- multiSpeaker: true
-- language: "English"
+- mode: "multi"
+- speaker1Name: "Alice", speaker2Name: "Bob"
+- speaker1Voice: "Aoede", speaker2Voice: "Puck"
 ```
 
 **Note:** Job must be completed before adding narration. Cost: 210 credits per page.
 
-### slides_download_pages_voices
+### slides_download_slides_pages_voices
 
 Download slides as PNG images and voice files as WAV in a ZIP archive.
 
@@ -223,7 +243,7 @@ Download slides as PNG images and voice files as WAV in a ZIP archive.
 
 **Example:**
 ```
-Use slides_download_pages_voices with:
+Use slides_download_slides_pages_voices with:
 - jobId: "abc-123-def-456"
 ```
 
@@ -246,6 +266,34 @@ Check status of async job.
 Use jobs_get with:
 - jobId: "abc123..."
 ```
+
+### slide_references_search (Pro subscription)
+
+Search 20,000+ real, reviewed slides from 500+ published decks to use as structure references. At most two slides per deck.
+
+**Parameters (all optional):** `slideType`, `narrativeRole`, `deckType`, `chartType`, `layoutPattern`, `query` (free text), `limit` (1-20, default 8). Allowed values are listed in [api-reference.md](api-reference.md#8-search-slide-references).
+
+**Example:**
+```
+Use slide_references_search with:
+- slideType: "waterfall_bridge"
+- deckType: "earnings_results"
+- query: "revenue bridge"
+```
+
+### deck_structure_get (Pro subscription)
+
+Sections with page ranges and every page's slide type, role, layout and caption, for one reference deck.
+
+**Parameters:** `deckSlug` (string, required; from a search result's `deck.slug`)
+
+### slide_reference_get (Pro subscription)
+
+One reference slide: title, layout description, key visual elements, slide type definition, chart types, the PPTX layout spec (element boxes, font sizes, colours, type scale, palette) and the slide image.
+
+**Parameters:** `deckSlug` (string, required), `page` (number, required), `includeImage` (boolean, optional, default true)
+
+**Rules for tools 8-10:** use references for structure and layout only; write the user's own content. 0 credits for subscribers; without a Pro subscription the tool returns an error with the subscribe link https://2slides.com/pricing.
 
 ## Troubleshooting
 

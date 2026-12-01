@@ -1,5 +1,33 @@
 # Changelog - 2slides Skills Update
 
+## Version 2.1.0 - 2026-12-01
+
+Aligned with the current 2slides API (https://2slides.com/api.md) and MCP server (10 tools).
+
+### New: Slide References (Pro subscription, 0 credits)
+- **New Script**: `scripts/slide_references.py` with `search`, `deck` and `slide` subcommands
+  (REST `GET /slide-references/search`, `/decks/{slug}`, `/decks/{slug}/pages/{page}`;
+  MCP `slide_references_search`, `deck_structure_get`, `slide_reference_get`)
+- 20,000+ real, reviewed slides from 500+ published decks, labelled by slide type, narrative role,
+  deck type, chart and layout, with a PPTX layout spec per slide
+- Needs an active 2Slides Pro subscription; without one the API returns `403 SUBSCRIPTION_REQUIRED`
+  and the script exits with code 2
+- SKILL.md Section 8 and a decision-tree branch for "make it look less like AI"
+
+### Fixed
+- `generate_narration.py` sent `language` / `multiSpeaker`, which the API ignores. It now sends
+  `mode`, `speakerName`, `voice`, `speaker1Name` / `speaker2Name`, `speaker1Voice` / `speaker2Voice`,
+  `contentMode` and `includeIntro`, with the 30 real voice names from `api_constants.py`
+- `create_pdf_slides.py` sent `designSpec`; the API field is `designStyle`. New flag `--design-style`
+  (`--design-spec` still works)
+
+### Updated
+- Pro subscription ($12.50/month or $132/year, 10,000 credits/month) alongside credit packages
+- Rate limits: slide generation 6/min, theme search 6/min, job status 10/min, Slide References 60/min
+- MCP docs: all 10 tools, Claude Code setup commands, npm package covers the 7 generation tools
+- Corrected example costs (10-slide Nano Banana 2K with narration = 3,100 credits)
+- `2slides.skill` rebuilt without the `.git` folder
+
 ## Version 2.0.0 - 2026-02-10
 
 Based on the updated API documentation from https://2slides.com/api.md
